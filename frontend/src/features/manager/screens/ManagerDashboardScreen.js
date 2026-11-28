@@ -250,6 +250,29 @@ export default function ManagerDashboardScreen({
                     />
                 </TouchableOpacity>
 
+                {/* Reports */}
+<TouchableOpacity
+  style={styles.reportsButton}
+  onPress={() => navigation.navigate('ManagerReports')}
+  activeOpacity={0.85}
+>
+  <Ionicons
+    name="bar-chart-outline"
+    size={22}
+    color={colors.primary}
+  />
+
+  <Text style={styles.reportsButtonText}>
+    View Reports
+  </Text>
+
+  <Ionicons
+    name="arrow-forward"
+    size={20}
+    color={colors.primary}
+  />
+</TouchableOpacity>
+
                 {/* Recent activity */}
                 <View style={styles.activityHeader}>
                     <Text style={styles.sectionTitle}>Recent Activity</Text>
@@ -443,7 +466,9 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-between',
         marginVertical: 8,
-    },
+        width: '100%',
+        alignSelf: 'center',
+      },
     mainBtnText: {
         color: '#fff',
         fontSize: 16,
@@ -491,4 +516,28 @@ const styles = StyleSheet.create({
         fontSize: 12,
         color: colors.muted,
     },
+    reportsButton: {
+        backgroundColor: '#FFFFFF',
+        borderWidth: 1.5,
+        borderColor: colors.primary,
+        borderRadius: 14,
+        paddingVertical: 16,
+        paddingHorizontal: 18,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginVertical: 8,
+        width: '100%',
+        alignSelf: 'center',
+      },
+      
+      reportsButtonText: {
+        color: colors.primary,
+        fontSize: 15,
+        fontWeight: '700',
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        textAlign: 'center',
+      },
 });

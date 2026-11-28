@@ -16,6 +16,7 @@ import PendingQueueScreen from '../manager/screens/PendingQueueScreen';
 import InspectionReviewScreen from '../manager/screens/InspectionReviewScreen';
 import VerifyFinaliseScreen from '../manager/screens/VerifyFinaliseScreen';
 import Notifications from '../notifications';
+import ManagerReportsScreen from '../reports';
 
 const ManagerStack = createNativeStackNavigator();
 
@@ -100,6 +101,11 @@ export default function AuthNavigator() {
               />
             )}
           </ManagerStack.Screen>
+
+          <ManagerStack.Screen
+  name="ManagerReports"
+  component={ManagerReportsScreen}
+/>
 
           <ManagerStack.Screen name="PendingQueue" component={PendingQueueScreen} />
           <ManagerStack.Screen name="InspectionReview" component={InspectionReviewScreen} />
