@@ -24,12 +24,19 @@ import {
   submitInspection,
 } from './staffService';
 
+import {
+  getActiveManagers,
+  createNotification,
+} from '../notifications/notificationService';
+
 export default function PhotoEvidence({
   onBack,
   onContinue,
   inspectionData,
   employee,
-}) {
+}
+
+) {
   const [observations, setObservations] = useState('');
   const [damaged, setDamaged] = useState(false);
   const [missing, setMissing] = useState(false);
@@ -223,6 +230,30 @@ export default function PhotoEvidence({
 
       // 4. Submit for manager review
       await submitInspection(inspectionId);
+
+      // 5. Notify active managers
+try {
+  const managers = await getActiveManagers();
+
+  await Promise.all(
+    managers.map((manager) =>
+      createNotification({
+        employeeId: manager.employee_id,
+        inspectionId,
+        title: 'New Inspection Submitted',
+        message: `${employee.name || employee.employee_id} has submitted a new inspection for your review.`,
+        type: 'NEW_INSPECTION',
+      })
+    )
+  );
+
+  console.log('Manager notifications created successfully.');
+} catch (notificationError) {
+  console.error(
+    'Manager notification creation failed:',
+    notificationError
+  );
+}
 
       Alert.alert(
         'Inspection Submitted',

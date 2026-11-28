@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -15,13 +14,16 @@ import {
   CalendarCheck,
   PackageX,
   PackageMinus,
+  Bell,
 } from 'lucide-react-native';
 
 import NewInspection from './NewInspection';
 import PhotoEvidence from './PhotoEvidence';
 import InspectionHistory from './InspectionHistory';
+import Notifications from '../notifications';
 
 import { getStaffDashboardData } from './staffService';
+import { getUnreadNotifications } from '../notifications/notificationService';
 
 export default function StaffDashboard({ onLogout, employee }) {
   const [currentScreen, setCurrentScreen] = useState('dashboard');
@@ -31,6 +33,9 @@ export default function StaffDashboard({ onLogout, employee }) {
 
   const [dashboardData, setDashboardData] = useState(null);
   const [dashboardLoading, setDashboardLoading] = useState(true);
+
+  // Notification unread count
+  const [unreadCount, setUnreadCount] = useState(0);
 
   // Fetch dashboard data from Firestore
   useEffect(() => {
@@ -77,6 +82,41 @@ export default function StaffDashboard({ onLogout, employee }) {
     };
   }, [employee?.employee_id, currentScreen]);
 
+  // Fetch unread notification count
+  useEffect(() => {
+    let isActive = true;
+
+    const fetchUnreadCount = async () => {
+      if (!employee?.employee_id) {
+        setUnreadCount(0);
+        return;
+      }
+
+      try {
+        const notifications = await getUnreadNotifications(
+          employee.employee_id
+        );
+
+        if (isActive) {
+          setUnreadCount(notifications.length);
+        }
+      } catch (error) {
+        console.error(
+          'Unread notification loading failed:',
+          error
+        );
+      }
+    };
+
+    if (currentScreen === 'dashboard') {
+      fetchUnreadCount();
+    }
+
+    return () => {
+      isActive = false;
+    };
+  }, [employee?.employee_id, currentScreen]);
+
   // Screen 2: New Inspection
   if (currentScreen === 'newInspection') {
     return (
@@ -111,6 +151,16 @@ export default function StaffDashboard({ onLogout, employee }) {
       <InspectionHistory
         onBack={() => setCurrentScreen('dashboard')}
         employeeId={employee?.employee_id}
+      />
+    );
+  }
+
+  // Notifications Screen
+  if (currentScreen === 'notifications') {
+    return (
+      <Notifications
+        employeeId={employee?.employee_id}
+        onBack={() => setCurrentScreen('dashboard')}
       />
     );
   }
@@ -202,12 +252,30 @@ export default function StaffDashboard({ onLogout, employee }) {
             </Text>
           </View>
 
-          <TouchableOpacity
-            style={styles.logoutButton}
-            onPress={confirmLogout}
-          >
-            <Text style={styles.logoutText}>Logout</Text>
-          </TouchableOpacity>
+          <View style={styles.headerActions}>
+            <TouchableOpacity
+              style={styles.notificationButton}
+              onPress={() => setCurrentScreen('notifications')}
+              activeOpacity={0.8}
+            >
+              <Bell size={25} color="#14532D" />
+
+              {unreadCount > 0 && (
+                <View style={styles.notificationBadge}>
+                  <Text style={styles.notificationBadgeText}>
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </Text>
+                </View>
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.logoutButton}
+              onPress={confirmLogout}
+            >
+              <Text style={styles.logoutText}>Logout</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Welcome */}
@@ -354,6 +422,36 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 24,
+  },
+
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+
+  notificationButton: {
+    padding: 8,
+    position: 'relative',
+  },
+
+  notificationBadge: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    backgroundColor: '#DC2626',
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+
+  notificationBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: 'bold',
   },
 
   logo: {

@@ -15,6 +15,7 @@ import ManagerDashboardScreen from '../manager/screens/ManagerDashboardScreen';
 import PendingQueueScreen from '../manager/screens/PendingQueueScreen';
 import InspectionReviewScreen from '../manager/screens/InspectionReviewScreen';
 import VerifyFinaliseScreen from '../manager/screens/VerifyFinaliseScreen';
+import Notifications from '../notifications';
 
 const ManagerStack = createNativeStackNavigator();
 
@@ -24,22 +25,15 @@ export default function AuthNavigator() {
   const [employee, setEmployee] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  // Registration
   const handleRegister = async ({ name, email, password }) => {
     try {
       setLoading(true);
-
       const result = await registerUser({ name, email, password });
 
       Alert.alert(
         'Registration Successful',
         `Welcome to StockSight!\nEmployee ID: ${result.employee.employee_id}`,
-        [
-          {
-            text: 'Continue to Login',
-            onPress: () => setCurrentScreen('login'),
-          },
-        ]
+        [{ text: 'Continue to Login', onPress: () => setCurrentScreen('login') }]
       );
     } catch (error) {
       Alert.alert('Registration Failed', error.message);
@@ -48,13 +42,10 @@ export default function AuthNavigator() {
     }
   };
 
-  // Login
   const handleLogin = async ({ email, password }) => {
     try {
       setLoading(true);
-
       const result = await loginUser(email, password);
-
       setEmployee(result.employee);
       setUserRole(result.role);
     } catch (error) {
@@ -64,7 +55,6 @@ export default function AuthNavigator() {
     }
   };
 
-  // Logout
   const handleLogout = async () => {
     try {
       await logoutUser();
@@ -76,7 +66,6 @@ export default function AuthNavigator() {
     }
   };
 
-  // Forgot password
   const handleForgotPassword = async (email) => {
     if (!email) {
       Alert.alert('Email Required', 'Enter your email address first.');
@@ -85,26 +74,16 @@ export default function AuthNavigator() {
 
     try {
       await sendPasswordResetEmail(auth, email);
-      Alert.alert(
-        'Password Reset',
-        'A password reset link has been sent to your email.'
-      );
+      Alert.alert('Password Reset', 'A password reset link has been sent to your email.');
     } catch (error) {
       Alert.alert('Password Reset Failed', error.message);
     }
   };
 
-  // STAFF Dashboard
   if (userRole === 'STAFF') {
-    return (
-      <StaffDashboard
-        onLogout={handleLogout}
-        employee={employee}
-      />
-    );
+    return <StaffDashboard onLogout={handleLogout} employee={employee} />;
   }
 
-  // MANAGER Dashboard
   if (userRole === 'MANAGER') {
     return (
       <NavigationContainer>
@@ -116,31 +95,29 @@ export default function AuthNavigator() {
             {(props) => (
               <ManagerDashboardScreen
                 {...props}
+                employee={employee}
                 onLogout={handleLogout}
               />
             )}
           </ManagerStack.Screen>
 
-          <ManagerStack.Screen
-            name="PendingQueue"
-            component={PendingQueueScreen}
-          />
+          <ManagerStack.Screen name="PendingQueue" component={PendingQueueScreen} />
+          <ManagerStack.Screen name="InspectionReview" component={InspectionReviewScreen} />
+          <ManagerStack.Screen name="VerifyFinalise" component={VerifyFinaliseScreen} />
 
-          <ManagerStack.Screen
-            name="InspectionReview"
-            component={InspectionReviewScreen}
-          />
-
-          <ManagerStack.Screen
-            name="VerifyFinalise"
-            component={VerifyFinaliseScreen}
-          />
+          <ManagerStack.Screen name="Notifications">
+            {(props) => (
+              <Notifications
+                employeeId={employee?.employee_id}
+                onBack={() => props.navigation.goBack()}
+              />
+            )}
+          </ManagerStack.Screen>
         </ManagerStack.Navigator>
       </NavigationContainer>
     );
   }
 
-  // Authentication Screens
   if (currentScreen === 'register') {
     return (
       <RegisterScreen
@@ -150,6 +127,7 @@ export default function AuthNavigator() {
     );
   }
 
+  
   return (
     <LoginScreen
       onLogin={handleLogin}
