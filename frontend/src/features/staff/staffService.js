@@ -54,6 +54,67 @@ export async function getProductById(documentId) {
   }
 }
 
+// Get an active product using its barcode
+export async function getProductByBarcode(barcode) {
+  try {
+    // Normalize the scanned barcode
+    const scannedBarcode = String(barcode ?? '').replace(/\D/g, '');
+
+    if (!scannedBarcode) {
+      console.log('Invalid or empty barcode:', barcode);
+      return null;
+    }
+
+    console.log('Searching for barcode:', scannedBarcode);
+
+    // First, try an exact Firestore barcode lookup
+    const matchedProducts = await getFilteredDocuments(
+      COLLECTIONS.PRODUCT,
+      [
+        {
+          field: 'barcode',
+          operator: '==',
+          value: scannedBarcode,
+        },
+      ]
+    );
+
+    console.log('Exact barcode query results:', matchedProducts);
+
+    let product = matchedProducts.find(
+      (item) =>
+        String(item.status ?? '').trim().toUpperCase() === 'ACTIVE'
+    );
+
+    // If exact lookup returns nothing, check all products
+    // This also helps identify formatting differences in stored barcodes
+    if (!product) {
+      const allProducts = await getDocuments(COLLECTIONS.PRODUCT);
+
+      console.log('Checking all products:', allProducts);
+
+      product = allProducts.find((item) => {
+        const storedBarcode = String(item.barcode ?? '').replace(/\D/g, '');
+
+        const isBarcodeMatch = storedBarcode === scannedBarcode;
+
+        const isActive =
+          String(item.status ?? '').trim().toUpperCase() === 'ACTIVE';
+
+        return isBarcodeMatch && isActive;
+      });
+    }
+
+    console.log('Final matched product:', product || null);
+
+    return product || null;
+
+  } catch (error) {
+    console.error('Error retrieving product by barcode:', error);
+    throw error;
+  }
+}
+
 // ==========================================
 // INVENTORY FUNCTIONS
 // ==========================================
@@ -96,7 +157,7 @@ export async function getInventoryBySectionId(sectionId) {
   }
 }
 
-// Get shelf section details by document ID
+// Get shelf section details by section ID
 export async function getShelfSectionById(sectionId) {
   try {
     const sections = await getDocuments(COLLECTIONS.SHELF_SECTION);
@@ -104,6 +165,7 @@ export async function getShelfSectionById(sectionId) {
     return sections.find(
       (section) => section.section_id === sectionId
     ) || null;
+
   } catch (error) {
     console.error('Error retrieving shelf section:', error);
     throw error;
@@ -118,12 +180,10 @@ export async function getShelfSectionById(sectionId) {
 // Generates references: INS-0001, INS-0002...
 export async function createInspection(inspectionData) {
   try {
-    // Get existing inspection records
     const inspections = await getDocuments(
       COLLECTIONS.INSPECTION
     );
 
-    // Find the highest existing inspection number
     const existingNumbers = inspections.map((inspection) => {
       const match = inspection.inspection_number?.match(
         /^INS-(\d+)$/
@@ -135,11 +195,9 @@ export async function createInspection(inspectionData) {
     const highestNumber = Math.max(0, ...existingNumbers);
     const nextNumber = highestNumber + 1;
 
-    // Generate the next inspection reference
     const inspectionNumber =
       `INS-${String(nextNumber).padStart(4, '0')}`;
 
-    // Create a new inspection document
     const inspectionRef = doc(
       collection(db, COLLECTIONS.INSPECTION)
     );
@@ -154,6 +212,7 @@ export async function createInspection(inspectionData) {
     await setDoc(inspectionRef, inspectionRecord);
 
     return inspectionRef.id;
+
   } catch (error) {
     console.error('Error creating inspection:', error);
     throw error;
@@ -193,6 +252,7 @@ export async function saveObservation({
     );
 
     return observationRef.id;
+
   } catch (error) {
     console.error('Error saving observation:', error);
     throw error;
@@ -224,6 +284,7 @@ export async function saveInspectionImage({
     await setDoc(imageRef, imageRecord);
 
     return imageRef.id;
+
   } catch (error) {
     console.error('Error saving inspection image:', error);
     throw error;
@@ -254,6 +315,7 @@ export async function getInspectionHistory(employeeId) {
 
       return dateB - dateA;
     });
+
   } catch (error) {
     console.error('Error retrieving inspection history:', error);
     throw error;
@@ -277,6 +339,7 @@ export async function submitInspection(inspectionId) {
     );
 
     return true;
+
   } catch (error) {
     console.error('Error submitting inspection:', error);
     throw error;
@@ -294,6 +357,7 @@ export async function testProductRetrieval() {
     console.log('Products retrieved from Firebase:', products);
 
     return products;
+
   } catch (error) {
     console.error('Product retrieval failed:', error);
     throw error;
@@ -306,13 +370,10 @@ export async function testProductRetrieval() {
 
 export async function getStaffDashboardData(employeeId) {
   try {
-    // Get inspections belonging to this employee
     const inspections = await getInspectionHistory(employeeId);
 
-    // Get analysis records
     const analyses = await getDocuments(COLLECTIONS.ANALYSIS);
 
-    // Get today's date using local time
     const now = new Date();
 
     const startOfToday = new Date(
@@ -327,7 +388,6 @@ export async function getStaffDashboardData(employeeId) {
       now.getDate() + 1
     );
 
-    // Count inspections submitted today
     const inspectedToday = inspections.filter((inspection) => {
       const submittedAt = inspection.submitted_at?.toDate?.();
 
@@ -338,17 +398,14 @@ export async function getStaffDashboardData(employeeId) {
       );
     }).length;
 
-    // Get IDs of this employee's inspections
     const inspectionIds = new Set(
       inspections.map((inspection) => inspection.inspection_id)
     );
 
-    // Keep only analysis records belonging to this employee
     const employeeAnalyses = analyses.filter((analysis) =>
       inspectionIds.has(analysis.inspection_id)
     );
 
-    // Calculate damaged and missing quantities
     const damagedItems = employeeAnalyses.reduce(
       (total, analysis) =>
         total + Number(analysis.damaged_quantity || 0),
@@ -361,7 +418,6 @@ export async function getStaffDashboardData(employeeId) {
       0
     );
 
-    // Get the three most recent inspections
     const recentInspections = [...inspections]
       .sort((a, b) => {
         const dateA = a.submitted_at?.toMillis?.() || 0;
@@ -378,6 +434,7 @@ export async function getStaffDashboardData(employeeId) {
       missingItems,
       recentInspections,
     };
+
   } catch (error) {
     console.error('Error retrieving staff dashboard data:', error);
     throw error;
