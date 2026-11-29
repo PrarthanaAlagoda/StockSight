@@ -426,23 +426,8 @@ const styles = StyleSheet.create({
         flexWrap: 'wrap',
         justifyContent: 'space-between',
     },
-    mainBtn: {
-        backgroundColor: colors.primary,
-        borderRadius: 14,
-        paddingVertical: 16,
-        paddingHorizontal: 18,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        marginVertical: 8,
-        width: '100%',
-        alignSelf: 'center',
-    },
-    mainBtnText: {
-        color: '#fff',
-        fontSize: 16,
-        fontWeight: '700',
-    },
+
+
     activityHeader: {
         flexDirection: 'row',
         justifyContent: 'space-between',
