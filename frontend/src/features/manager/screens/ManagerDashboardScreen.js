@@ -227,51 +227,20 @@ export default function ManagerDashboardScreen({
                     </View>
                 )}
 
-                {/* Pending inspections */}
-                <TouchableOpacity
-                    style={styles.mainBtn}
-                    onPress={goToQueue}
-                    activeOpacity={0.85}
-                >
-                    <Ionicons
-                        name="clipboard-outline"
-                        size={22}
-                        color="#fff"
-                    />
 
-                    <Text style={styles.mainBtnText}>
-                        Review Pending Inspections
-                    </Text>
-
-                    <Ionicons
-                        name="arrow-forward"
-                        size={22}
-                        color="#fff"
-                    />
-                </TouchableOpacity>
 
                 {/* Reports */}
-<TouchableOpacity
-  style={styles.reportsButton}
-  onPress={() => navigation.navigate('ManagerReports')}
-  activeOpacity={0.85}
->
-  <Ionicons
-    name="bar-chart-outline"
-    size={22}
-    color={colors.primary}
-  />
+                <TouchableOpacity
+                    style={styles.reportsButton}
+                    onPress={() => navigation.navigate('ManagerReports')}
+                    activeOpacity={0.85}
+                >
+                    <Ionicons name="bar-chart-outline" size={22} color="#fff" />
 
-  <Text style={styles.reportsButtonText}>
-    View Reports
-  </Text>
+                    <Text style={styles.reportsButtonText}>View Reports</Text>
 
-  <Ionicons
-    name="arrow-forward"
-    size={20}
-    color={colors.primary}
-  />
-</TouchableOpacity>
+                    <Ionicons name="arrow-forward" size={22} color="#fff" />
+                </TouchableOpacity>
 
                 {/* Recent activity */}
                 <View style={styles.activityHeader}>
@@ -457,23 +426,8 @@ const styles = StyleSheet.create({
         flexWrap: 'wrap',
         justifyContent: 'space-between',
     },
-    mainBtn: {
-        backgroundColor: colors.primary,
-        borderRadius: 14,
-        paddingVertical: 16,
-        paddingHorizontal: 18,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        marginVertical: 8,
-        width: '100%',
-        alignSelf: 'center',
-      },
-    mainBtnText: {
-        color: '#fff',
-        fontSize: 16,
-        fontWeight: '700',
-    },
+
+
     activityHeader: {
         flexDirection: 'row',
         justifyContent: 'space-between',
@@ -517,27 +471,24 @@ const styles = StyleSheet.create({
         color: colors.muted,
     },
     reportsButton: {
-        backgroundColor: '#FFFFFF',
-        borderWidth: 1.5,
-        borderColor: colors.primary,
-        borderRadius: 14,
-        paddingVertical: 16,
+        backgroundColor: colors.primary,
+        borderRadius: 18,
+        paddingVertical: 20,
         paddingHorizontal: 18,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        marginVertical: 8,
-        width: '100%',
-        alignSelf: 'center',
-      },
-      
-      reportsButtonText: {
-        color: colors.primary,
-        fontSize: 15,
-        fontWeight: '700',
-        position: 'absolute',
-        left: 0,
-        right: 0,
+        marginTop: 4,
+        marginBottom: 8,
+    },
+    reportsButtonText: {
+        flex: 1,
+        marginHorizontal: 12,
         textAlign: 'center',
-      },
+        color: '#fff',
+        fontSize: 16,
+        fontWeight: '700',
+    },
+
+
 });
