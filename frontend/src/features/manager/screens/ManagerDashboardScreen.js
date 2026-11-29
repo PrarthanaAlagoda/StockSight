@@ -113,11 +113,7 @@ export default function ManagerDashboardScreen({ navigation, onLogout }) {
                     </View>
                 )}
 
-                <TouchableOpacity style={styles.mainBtn} onPress={goToQueue} activeOpacity={0.85}>
-                    <Ionicons name="clipboard-outline" size={22} color="#fff" />
-                    <Text style={styles.mainBtnText}>Review Pending Inspections</Text>
-                    <Ionicons name="arrow-forward" size={22} color="#fff" />
-                </TouchableOpacity>
+
 
                 <View style={styles.activityHeader}>
                     <Text style={styles.sectionTitle}>Recent Activity</Text>
