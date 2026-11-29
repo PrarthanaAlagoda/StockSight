@@ -1,12 +1,10 @@
 
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import {
   View,
   Text,
-  ImageBackground,
   StyleSheet,
   TouchableOpacity,
-  Animated,
   StatusBar,
   SafeAreaView,
 } from 'react-native';
@@ -15,59 +13,17 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 export default function WelcomeScreen({ onLogin, onRegister }) {
-  const fade = useRef(new Animated.Value(0)).current;
-  const float = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    Animated.timing(fade, {
-      toValue: 1,
-      duration: 1000,
-      useNativeDriver: true,
-    }).start();
-
-    const animation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(float, {
-          toValue: -4,
-          duration: 2000,
-          useNativeDriver: true,
-        }),
-        Animated.timing(float, {
-          toValue: 0,
-          duration: 2000,
-          useNativeDriver: true,
-        }),
-      ])
-    );
-
-    animation.start();
-
-    return () => animation.stop();
-  }, []);
-
   const features = [
-    {
-      icon: 'qrcode-scan',
-      label: 'Smart Scan',
-      
-    },
-    {
-      icon: 'clipboard-check-outline',
-      label: 'Inspection',
-      
-    },
-    {
-      icon: 'chart-box-outline',
-      label: 'Analytics',
-      
-    },
+    { icon: 'qrcode-scan', label: 'Smart Scan' },
+    { icon: 'clipboard-check-outline', label: 'Inspection' },
+    { icon: 'chart-box-outline', label: 'Analytics' },
   ];
 
   return (
-    <ImageBackground
-      source={require('../../../assets/stocksight-warehouse-hero.png')}
+    <LinearGradient
+      colors={['#003D2D', '#00583D', '#003B2D', '#001F19']}
+      locations={[0, 0.45, 0.78, 1]}
       style={styles.background}
-      resizeMode="cover"
     >
       <StatusBar
         translucent
@@ -75,156 +31,127 @@ export default function WelcomeScreen({ onLogin, onRegister }) {
         barStyle="light-content"
       />
 
-      <LinearGradient
-        colors={[
-          'rgba(0, 25, 18, 0.35)',
-          'rgba(0, 35, 25, 0.10)',
-          'rgba(0, 25, 18, 0.55)',
-          '#01281D',
-        ]}
-        locations={[0, 0.35, 0.62, 1]}
-        style={styles.overlay}
-      >
-        <SafeAreaView style={styles.safeArea}>
-          <Animated.View
-            style={[
-              styles.content,
-              {
-                opacity: fade,
-                transform: [{ translateY: float }],
-              },
-            ]}
-          >
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.content}>
 
-            {/* BRAND */}
-            <View style={styles.brand}>
-              <View style={styles.logoContainer}>
-                <MaterialCommunityIcons
-                  name="package-variant-closed-check"
-                  size={30}
-                  color="#8AF5A5"
-                />
-              </View>
+          {/* BRAND */}
+          <View style={styles.brand}>
+            <MaterialCommunityIcons
+              name="package-variant-closed-check"
+              size={48}
+              color="#80F49B"
+            />
 
-              <Text style={styles.brandName}>
-                Stock<Text style={styles.brandGreen}>Sight</Text>
-              </Text>
+            <Text style={styles.brandName}>
+              Stock<Text style={styles.brandGreen}>Sight</Text>
+            </Text>
 
-              <Text style={styles.brandSubtitle}>
-                SMART WAREHOUSE INSPECTOR
-              </Text>
-            </View>
+            <Text style={styles.brandSubtitle}>
+              Smart Warehouse Inspector
+            </Text>
+          </View>
 
-            <View style={styles.spacer} />
+          {/* WAREHOUSE AND WORKER */}
+          <View style={styles.illustration}>
+            <MaterialCommunityIcons
+              name="warehouse"
+              size={125}
+              color="#80F49B"
+            />
 
-            {/* WELCOME CONTENT */}
-            <View style={styles.welcome}>
-              <Text style={styles.welcomeSmall}>
-                WELCOME TO
-              </Text>
+            <MaterialCommunityIcons
+              name="account-hard-hat"
+              size={95}
+              color="#FFFFFF"
+              style={styles.workerIcon}
+            />
+          </View>
 
-              <Text style={styles.welcomeTitle}>
-                StockSight
-              </Text>
+          {/* WELCOME */}
+          <View style={styles.welcome}>
+            <Text style={styles.welcomeTitle}>
+              Welcome to{' \n'}StockSight
+            </Text>
 
-              <View style={styles.titleAccent} />
+            <Text style={styles.description}>
+              Your Smart Warehouse Companion.
+            </Text>
+          </View>
 
-              <Text style={styles.description}>
-                Your Smart Warehouse Companion.
-              </Text>
-
-              <Text style={styles.descriptionSecondary}>
-                Smarter inspections. Better inventory control.
-              </Text>
-            </View>
-
-            {/* FEATURES */}
-            <View style={styles.features}>
-              {features.map((item) => (
-                <View
-                  key={item.label}
-                  style={styles.feature}
-                >
-                  <View style={styles.featureIcon}>
-                    <MaterialCommunityIcons
-                      name={item.icon}
-                      size={27}
-                      color="#91F5AA"
-                    />
-                  </View>
-
-                  <Text style={styles.featureTitle}>
-                    {item.label}
-                  </Text>
-
-                  <Text style={styles.featureDescription}>
-                    {item.description}
-                  </Text>
-                </View>
-              ))}
-            </View>
-
-            {/* BUTTONS */}
-            <View style={styles.buttons}>
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={onLogin}
-                style={styles.loginButton}
-              >
-                <LinearGradient
-                  colors={['#A2F5B5', '#70E991']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.loginGradient}
-                >
-                  <Text style={styles.loginText}>
-                    Get Started
-                  </Text>
-
+          {/* FEATURES */}
+          <View style={styles.features}>
+            {features.map((item) => (
+              <View key={item.label} style={styles.feature}>
+                <View style={styles.featureIconBox}>
                   <MaterialCommunityIcons
-                    name="arrow-right"
-                    size={22}
-                    color="#063B2C"
+                    name={item.icon}
+                    size={25}
+                    color="#80F49B"
                   />
-                </LinearGradient>
-              </TouchableOpacity>
+                </View>
 
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={onRegister}
-                style={styles.registerButton}
-              >
-                <Text style={styles.registerText}>
-                  Create an Account
+                <Text style={styles.featureText}>
+                  {item.label}
                 </Text>
-              </TouchableOpacity>
-            </View>
+              </View>
+            ))}
+          </View>
 
-            {/* FOOTER */}
-            <View style={styles.footer}>
-  <Text style={styles.footerText}>
-    SMART  •  SIMPLE  •  SECURE
-  </Text>
-</View>
+          {/* BUTTONS */}
+          <View style={styles.buttons}>
 
-          </Animated.View>
-        </SafeAreaView>
-      </LinearGradient>
-    </ImageBackground>
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={onLogin}
+              style={styles.loginButton}
+            >
+              <LinearGradient
+                colors={['#A1F5B6', '#65E98E']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.loginGradient}
+              >
+                <Text style={styles.loginText}>
+                  Get Started
+                </Text>
+
+                <MaterialCommunityIcons
+                  name="arrow-right"
+                  size={25}
+                  color="#06432F"
+                />
+              </LinearGradient>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={onRegister}
+              style={styles.registerButton}
+            >
+              <Text style={styles.registerText}>
+                Create an Account
+              </Text>
+            </TouchableOpacity>
+
+          </View>
+
+          {/* FOOTER */}
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>SMART</Text>
+            <Text style={styles.footerDot}>•</Text>
+            <Text style={styles.footerText}>SIMPLE</Text>
+            <Text style={styles.footerDot}>•</Text>
+            <Text style={styles.footerText}>SECURE</Text>
+          </View>
+
+        </View>
+      </SafeAreaView>
+    </LinearGradient>
   );
 }
 
-// STYLES
-
 const styles = StyleSheet.create({
   background: {
-    flex: 1,
-    width: '100%',
-    height: '100%',
-    backgroundColor: '#01281D',
-  },
-
-  overlay: {
     flex: 1,
   },
 
@@ -241,21 +168,8 @@ const styles = StyleSheet.create({
   },
 
   // BRAND
-
   brand: {
     alignItems: 'center',
-  },
-
-  logoContainer: {
-    width: 54,
-    height: 54,
-    borderRadius: 18,
-    backgroundColor: 'rgba(125, 245, 160, 0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(150, 255, 180, 0.3)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
   },
 
   brandName: {
@@ -263,118 +177,87 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     color: '#FFFFFF',
     letterSpacing: -1.2,
-  },
-
-  brandGreen: {
-    color: '#8AF5A5',
-  },
-
-  brandSubtitle: {
-    fontSize: 9,
-    color: '#D5EBDD',
-    fontWeight: '700',
-    letterSpacing: 2,
     marginTop: 5,
   },
 
-  spacer: {
-    flexGrow: 1,
-    minHeight: 20,
+  brandGreen: {
+    color: '#80F49B',
+  },
+
+  brandSubtitle: {
+    fontSize: 14,
+    color: '#D5EBDD',
+    fontWeight: '600',
+    marginTop: 5,
+  },
+
+  // WAREHOUSE
+  illustration: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  workerIcon: {
+    marginTop: 5,
   },
 
   // WELCOME
-
   welcome: {
     alignItems: 'center',
-    marginBottom: 27,
-  },
-
-  welcomeSmall: {
-    fontSize: 12,
-    color: '#A5F3B5',
-    fontWeight: '800',
-    letterSpacing: 3,
-    marginBottom: 7,
   },
 
   welcomeTitle: {
-    fontSize: 39,
-    lineHeight: 46,
+    fontSize: 36,
+    lineHeight: 45,
     fontWeight: '900',
     color: '#FFFFFF',
-    letterSpacing: -1.3,
     textAlign: 'center',
-  },
-
-  titleAccent: {
-    width: 58,
-    height: 4,
-    borderRadius: 5,
-    backgroundColor: '#8AF5A5',
-    marginTop: 12,
+    letterSpacing: -0.8,
   },
 
   description: {
     fontSize: 15,
-    color: '#FFFFFF',
+    color: '#DDF2E5',
     fontWeight: '600',
-    marginTop: 15,
+    marginTop: 13,
     textAlign: 'center',
-  },
-
-  descriptionSecondary: {
-    fontSize: 11,
-    color: '#D1E8DA',
-    marginTop: 7,
-    textAlign: 'center',
-    letterSpacing: 0.2,
   },
 
   // FEATURES
-
   features: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 28,
-    gap: 10,
+    alignItems: 'flex-start',
+    marginTop: 5,
   },
 
   feature: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
   },
 
-  featureIcon: {
-    width: 57,
-    height: 57,
-    borderRadius: 19,
-    backgroundColor: 'rgba(145, 245, 170, 0.13)',
-    borderWidth: 1,
-    borderColor: 'rgba(165, 255, 190, 0.25)',
+  featureIconBox: {
+    width: 58,
+    height: 58,
+    borderRadius: 18,
+    backgroundColor: 'rgba(128, 244, 155, 0.10)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(128, 244, 155, 0.35)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 9,
   },
 
-  featureTitle: {
+  featureText: {
     color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '800',
-    textAlign: 'center',
-  },
-
-  featureDescription: {
-    color: '#C4E5D0',
-    fontSize: 9,
-    marginTop: 4,
+    marginTop: 9,
     textAlign: 'center',
   },
 
   // BUTTONS
-
   buttons: {
+    width: '100%',
     alignItems: 'center',
     gap: 12,
   },
@@ -382,7 +265,7 @@ const styles = StyleSheet.create({
   loginButton: {
     width: '100%',
     height: 56,
-    borderRadius: 18,
+    borderRadius: 30,
     overflow: 'hidden',
   },
 
@@ -391,48 +274,52 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 12,
+    gap: 14,
   },
 
   loginText: {
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: '900',
-    color: '#063B2C',
+    color: '#06432F',
     letterSpacing: 0.3,
   },
 
   registerButton: {
     width: '100%',
     height: 52,
-    borderRadius: 18,
-    borderWidth: 1.3,
-    borderColor: 'rgba(255,255,255,0.75)',
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderRadius: 30,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.85)',
+    backgroundColor: 'rgba(255,255,255,0.04)',
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   registerText: {
     color: '#FFFFFF',
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '800',
-    letterSpacing: 0.3,
+    letterSpacing: 0.2,
   },
 
   // FOOTER
-
   footer: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 7,
-    marginTop: 20,
+    gap: 12,
+    marginTop: 5,
   },
 
   footerText: {
-    color: '#C4E5D0',
-    fontSize: 9,
-    fontWeight: '700',
-    letterSpacing: 1.5,
+    color: '#D5EBDD',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 3,
+  },
+
+  footerDot: {
+    color: '#A1F5B6',
+    fontSize: 12,
   },
 });
