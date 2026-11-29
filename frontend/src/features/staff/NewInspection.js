@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import CodeScanner from './CodeScanner';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 import {
   getProducts,
@@ -20,7 +21,7 @@ import {
   Platform,
 } from 'react-native';
 
-// InputField component
+// InputField component - retained from teammate's UI
 function InputField({
   label,
   value,
@@ -39,6 +40,7 @@ function InputField({
         placeholderTextColor="#94A3B8"
         keyboardType={keyboardType}
         autoCapitalize="none"
+        editable={false}
       />
     </View>
   );
@@ -64,17 +66,12 @@ export default function NewInspection({ onBack, onContinue }) {
   const qrScanLock = useRef(false);
   const barcodeScanLock = useRef(false);
 
-  // Show success alerts after the scanner screen has closed.
-  const showSuccessAlert = (title, message) => {
-    setTimeout(() => {
-      Alert.alert(title, message, [
-        {
-          text: 'OK',
-          style: 'default',
-        },
-      ]);
-    }, 300);
-  };
+  const conditions = [
+    'Good',
+    'Damaged',
+    'Missing',
+    'Quantity Mismatch',
+  ];
 
   // Load active products from Firestore
   useEffect(() => {
@@ -82,7 +79,7 @@ export default function NewInspection({ onBack, onContinue }) {
       try {
         setLoadingProducts(true);
         const data = await getProducts();
-        setProducts(data);
+        setProducts(data || []);
       } catch (error) {
         console.error('Error loading products:', error);
         Alert.alert('Error', 'Unable to load products from Firestore.');
@@ -94,13 +91,6 @@ export default function NewInspection({ onBack, onContinue }) {
     loadProducts();
   }, []);
 
-  const conditions = [
-    'Good',
-    'Damaged',
-    'Missing',
-    'Quantity Mismatch',
-  ];
-
   // STEP 1: Scan shelf QR code
   const handleLocationScan = async ({ data }) => {
     if (qrScanLock.current) return;
@@ -110,6 +100,7 @@ export default function NewInspection({ onBack, onContinue }) {
       const section = await getShelfSectionById(data.trim());
 
       if (!section) {
+        setScannerMode(null);
         Alert.alert(
           'Invalid QR Code',
           'This shelf location was not found in Firestore.'
@@ -129,17 +120,23 @@ export default function NewInspection({ onBack, onContinue }) {
       setExpectedQty('');
       setSelectedInventory(null);
       setBarcodeVerified(false);
-
-      setScannerMode(null);
       setShowProductList(false);
 
-      showSuccessAlert(
-        'Location Verified',
-        `Shelf ${section.section_code || section.description} successfully identified.`
-      );
+      setScannerMode(null);
+
+      setTimeout(() => {
+        Alert.alert(
+          'Location Verified',
+          `Shelf ${section.section_code || section.description} successfully identified.`
+        );
+      }, 300);
+
     } catch (error) {
       console.error('QR scanning error:', error);
+      setScannerMode(null);
       Alert.alert('Error', 'Unable to retrieve shelf location.');
+    } finally {
+      qrScanLock.current = false;
     }
   };
 
@@ -150,15 +147,15 @@ export default function NewInspection({ onBack, onContinue }) {
 
     try {
       if (!selectedSection) {
+        setScannerMode(null);
         Alert.alert(
           'Scan Location First',
           'Please scan the shelf QR code before scanning a product.'
         );
-        setScannerMode(null);
         return;
       }
 
-      const product = await getProductByBarcode(data);
+      const product = await getProductByBarcode(data.trim());
 
       if (!product) {
         setScannerMode(null);
@@ -187,7 +184,7 @@ export default function NewInspection({ onBack, onContinue }) {
         return;
       }
 
-      // Populate product details
+      // Populate product details from Firestore
       setProductId(product.product_id);
       setProductName(product.product_name);
       setCategory(product.category_id || '');
@@ -198,10 +195,13 @@ export default function NewInspection({ onBack, onContinue }) {
       setShowProductList(false);
       setScannerMode(null);
 
-      showSuccessAlert(
-        'Product Verified',
-        `${product.product_name} successfully identified.`
-      );
+      setTimeout(() => {
+        Alert.alert(
+          'Product Verified',
+          `${product.product_name} successfully identified.`
+        );
+      }, 300);
+
     } catch (error) {
       console.error('Barcode scanning error:', error);
       setScannerMode(null);
@@ -209,6 +209,56 @@ export default function NewInspection({ onBack, onContinue }) {
       Alert.alert(
         'Error',
         'Unable to retrieve product details from Firestore.'
+      );
+    } finally {
+      barcodeScanLock.current = false;
+    }
+  };
+
+  // Product dropdown - retained from your implementation
+  const handleProductSelect = async (product) => {
+    try {
+      setShowProductList(false);
+
+      setProductId(product.product_id);
+      setProductName(product.product_name);
+      setCategory(product.category_id || '');
+      setExpectedQty('');
+      setSelectedInventory(null);
+
+      // Dropdown selection alone is not barcode verification
+      setBarcodeVerified(false);
+
+      const inventoryRecords = await getInventoryByProductId(
+        product.product_id
+      );
+
+      const inventory = inventoryRecords.find(
+        (record) =>
+          record.section_id === selectedSection?.section_id
+      );
+
+      if (!inventory) {
+        setProductId('');
+        setProductName('');
+        setCategory('');
+
+        Alert.alert(
+          'Location Mismatch',
+          'This product does not belong to the scanned shelf.'
+        );
+        return;
+      }
+
+      setSelectedInventory(inventory);
+      setExpectedQty(String(inventory.expected_quantity));
+
+    } catch (error) {
+      console.error('Error retrieving product details:', error);
+
+      Alert.alert(
+        'Error',
+        'Unable to retrieve product and inventory details.'
       );
     }
   };
@@ -263,369 +313,321 @@ export default function NewInspection({ onBack, onContinue }) {
     }
   };
 
-    // Display scanner
-    if (scannerMode) {
-      return (
-        <CodeScanner
-          mode={scannerMode}
-          onScan={
-            scannerMode === 'qr'
-              ? handleLocationScan
-              : handleProductBarcodeScan
-          }
-          onClose={() => setScannerMode(null)}
-        />
-      );
-    }
-  
+  // Display scanner
+  if (scannerMode) {
     return (
-      <KeyboardAvoidingView
-        style={styles.container}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-        >
-          {/* Header */}
-          <View style={styles.header}>
-            <View style={styles.logoCircle}>
-              <Text style={styles.logoIcon}>S</Text>
-            </View>
-  
-            <View style={styles.headerText}>
-              <Text style={styles.appName}>StockSight</Text>
-              <Text style={styles.subtitle}>
-                Warehouse Inspector
-              </Text>
-            </View>
-          </View>
-  
-          {onBack && (
-            <TouchableOpacity
-              style={styles.backButton}
-              onPress={onBack}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.backText}>
-                ‹ Back to Dashboard
-              </Text>
-            </TouchableOpacity>
-          )}
-  
-          <Text style={styles.pageTitle}>New Inspection</Text>
-  
-          <Text style={styles.pageDescription}>
-            Follow the steps in order: scan the shelf QR code, scan the
-            product barcode, then review the product and stock details.
-          </Text>
-  
-          {/* STEP 1: Shelf QR Scanner */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>
-              1. Scan Shelf Location
-            </Text>
-  
-            <View style={styles.qrSection}>
-              <Text style={styles.label}>
-                Warehouse Location *
-              </Text>
-  
-              <Text style={styles.qrDescription}>
-                Scan the QR code attached to the warehouse shelf
-                to identify its location.
-              </Text>
-  
-              <TouchableOpacity
-                style={styles.qrScanButton}
-                onPress={() => {
-                  qrScanLock.current = false;
-                  setScannerMode('qr');
-                }}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.qrIcon}>▦</Text>
-                <Text style={styles.qrButtonText}>
-                  Scan Shelf QR Code
-                </Text>
-              </TouchableOpacity>
-  
-              {selectedSection && (
-                <View style={styles.verifiedLocation}>
-                  <Text style={styles.verifiedTitle}>
-                    ✓ Location Verified
-                  </Text>
-                  <Text style={styles.verifiedCode}>
-                    {selectedSection.section_code}
-                  </Text>
-                  <Text style={styles.verifiedDescription}>
-                    {selectedSection.description}
-                  </Text>
-                </View>
-              )}
-            </View>
-          </View>
-  
-          {/* STEP 2: Product Barcode Scanner - Separate Section */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>
-              2. Scan Product Barcode
-            </Text>
-  
-            <Text style={styles.qrDescription}>
-              Scan the product barcode to retrieve its details and verify
-              that it belongs to the selected shelf.
-            </Text>
-  
-            <TouchableOpacity
-              style={[
-                styles.qrScanButton,
-                !selectedSection && { opacity: 0.5 },
-              ]}
-              onPress={() => {
-                barcodeScanLock.current = false;
-                setScannerMode('barcode');
-              }}
-              disabled={!selectedSection}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.qrIcon}>▥</Text>
-              <Text style={styles.qrButtonText}>
-                Scan Product Barcode
-              </Text>
-            </TouchableOpacity>
-          </View>
-  
-          {/* STEP 3: Product Details */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>
-              3. Product Details
-            </Text>
-  
-            {/* Product Dropdown - retained from original code */}
-            <View style={styles.field}>
-              <Text style={styles.label}>
-                Select Product *
-              </Text>
-  
-              <TouchableOpacity
-                style={[
-                  styles.productSelect,
-                  !selectedSection && { opacity: 0.5 },
-                ]}
-                onPress={() => {
-                  if (!selectedSection) {
-                    Alert.alert(
-                      'Scan Location First',
-                      'Please scan the shelf QR code before selecting a product.'
-                    );
-                    return;
-                  }
-  
-                  setShowProductList(!showProductList);
-                }}
-                activeOpacity={0.8}
-                disabled={!selectedSection}
-              >
-                <Text
-                  style={[
-                    styles.productSelectText,
-                    !productName && styles.placeholderText,
-                  ]}
-                >
-                  {loadingProducts
-                    ? 'Loading products...'
-                    : productName || 'Select a product'}
-                </Text>
-  
-                <Text style={styles.dropdownArrow}>
-                  {showProductList ? '▲' : '▼'}
-                </Text>
-              </TouchableOpacity>
-  
-              {showProductList && (
-                <View style={styles.productDropdown}>
-                  {loadingProducts ? (
-                    <Text style={styles.emptyProductText}>
-                      Loading products...
-                    </Text>
-                  ) : products.length > 0 ? (
-                    products.map((product) => (
-                      <TouchableOpacity
-                        key={product.id}
-                        style={styles.productOption}
-                        onPress={async () => {
-                          try {
-                            setProductId(product.product_id);
-                            setProductName(product.product_name);
-                            setCategory(product.category_id || '');
-                            setShowProductList(false);
-  
-                            // Manual selection does not count as barcode verification
-                            setBarcodeVerified(false);
-  
-                            setExpectedQty('');
-                            setSelectedInventory(null);
-  
-                            const inventoryRecords =
-                              await getInventoryByProductId(
-                                product.product_id
-                              );
-  
-                            if (inventoryRecords.length === 0) {
-                              Alert.alert(
-                                'Inventory Not Found',
-                                'No inventory record exists for this product.'
-                              );
-                              return;
-                            }
-  
-                            const inventory = inventoryRecords.find(
-                              (record) =>
-                                record.section_id ===
-                                selectedSection?.section_id
-                            );
-  
-                            if (!inventory) {
-                              Alert.alert(
-                                'Location Mismatch',
-                                'This product does not belong to the scanned shelf.'
-                              );
-                              return;
-                            }
-  
-                            setSelectedInventory(inventory);
-                            setExpectedQty(
-                              String(inventory.expected_quantity)
-                            );
-  
-                          } catch (error) {
-                            console.error(
-                              'Error retrieving product details:',
-                              error
-                            );
-  
-                            Alert.alert(
-                              'Error',
-                              'Unable to retrieve product and inventory details.'
-                            );
-                          }
-                        }}
-                        activeOpacity={0.7}
-                      >
-                        <Text style={styles.productOptionName}>
-                          {product.product_name}
-                        </Text>
-  
-                        <Text style={styles.productOptionId}>
-                          Product ID: {product.product_id}
-                        </Text>
-                      </TouchableOpacity>
-                    ))
-                  ) : (
-                    <Text style={styles.emptyProductText}>
-                      No active products found.
-                    </Text>
-                  )}
-                </View>
-              )}
-            </View>
-  
-            <InputField
-              label="Product ID / SKU *"
-              value={productId}
-              onChangeText={setProductId}
-              placeholder="e.g. PRD00123"
-            />
-  
-            <InputField
-              label="Product Name *"
-              value={productName}
-              onChangeText={setProductName}
-              placeholder="e.g. Wireless Mouse"
-            />
-  
-            <InputField
-              label="Category"
-              value={category}
-              onChangeText={setCategory}
-              placeholder="e.g. Electronics"
-            />
-          </View>
-  
-          {/* STEP 4: Stock Details */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>
-              4. Stock Details
-            </Text>
-  
-            <InputField
-              label="Expected Qty *"
-              value={expectedQty}
-              onChangeText={setExpectedQty}
-              placeholder="e.g. 20"
-              keyboardType="number-pad"
-            />
-          </View>
-  
-          {/* STEP 5: Product Condition */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>
-              5. Product Condition
-            </Text>
-  
-            <Text style={styles.helperText}>
-              Select the condition observed during inspection.
-            </Text>
-  
-            <View style={styles.conditionGrid}>
-              {conditions.map((item) => {
-                const selected = condition === item;
-  
-                return (
-                  <TouchableOpacity
-                    key={item}
-                    style={[
-                      styles.conditionButton,
-                      selected && styles.conditionSelected,
-                    ]}
-                    onPress={() => setCondition(item)}
-                    activeOpacity={0.75}
-                  >
-                    <Text
-                      style={[
-                        styles.conditionText,
-                        selected && styles.conditionTextSelected,
-                      ]}
-                    >
-                      {item}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-  
-          {/* Continue Button */}
-          <TouchableOpacity
-            style={styles.primaryButton}
-            onPress={handleNext}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.primaryButtonText}>
-              Continue to Photo Evidence →
-            </Text>
-          </TouchableOpacity>
-  
-          <Text style={styles.footerText}>
-            * Required fields
-          </Text>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      <CodeScanner
+        mode={scannerMode}
+        onScan={
+          scannerMode === 'qr'
+            ? handleLocationScan
+            : handleProductBarcodeScan
+        }
+        onClose={() => setScannerMode(null)}
+      />
     );
   }
 
-  // STYLES
+  return (
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <View style={styles.logoCircle}>
+            <Text style={styles.logoIcon}>S</Text>
+          </View>
+
+          <View style={styles.headerText}>
+            <Text style={styles.appName}>StockSight</Text>
+            <Text style={styles.subtitle}>
+              Warehouse Inspector
+            </Text>
+          </View>
+        </View>
+
+        {onBack && (
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={onBack}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.backText}>
+              ‹ Back to Dashboard
+            </Text>
+          </TouchableOpacity>
+        )}
+
+        <Text style={styles.pageTitle}>New Inspection</Text>
+
+        <Text style={styles.pageDescription}>
+          Follow the steps in order: scan the shelf QR code, scan the
+          product barcode, then review the product and stock details.
+        </Text>
+
+        {/* STEP 1: Shelf QR Scanner */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>
+            1. Scan Shelf Location
+          </Text>
+
+          <View style={styles.qrSection}>
+            <Text style={styles.label}>
+              Warehouse Location *
+            </Text>
+
+            <Text style={styles.qrDescription}>
+              Scan the QR code attached to the warehouse shelf
+              to identify its location.
+            </Text>
+
+            <TouchableOpacity
+              style={styles.qrScanButton}
+              onPress={() => {
+                qrScanLock.current = false;
+                setScannerMode('qr');
+              }}
+              activeOpacity={0.8}
+            >
+              <MaterialCommunityIcons
+                name="qrcode-scan"
+                size={25}
+                color="#FFFFFF"
+              />
+
+              <Text style={styles.qrButtonText}>
+                Scan Shelf QR Code
+              </Text>
+            </TouchableOpacity>
+
+            {selectedSection && (
+              <View style={styles.verifiedLocation}>
+                <Text style={styles.verifiedTitle}>
+                  ✓ Location Verified
+                </Text>
+
+                <Text style={styles.verifiedCode}>
+                  {selectedSection.section_code}
+                </Text>
+
+                <Text style={styles.verifiedDescription}>
+                  {selectedSection.description}
+                </Text>
+              </View>
+            )}
+          </View>
+        </View>
+
+        {/* STEP 2: Product Barcode Scanner */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>
+            2. Scan Product Barcode
+          </Text>
+
+          <Text style={styles.qrDescription}>
+            Scan the product barcode to retrieve its details and verify
+            that it belongs to the selected shelf.
+          </Text>
+
+          <TouchableOpacity
+            style={[
+              styles.qrScanButton,
+              !selectedSection && { opacity: 0.5 },
+            ]}
+            onPress={() => {
+              barcodeScanLock.current = false;
+              setScannerMode('barcode');
+            }}
+            disabled={!selectedSection}
+            activeOpacity={0.8}
+          >
+            <MaterialCommunityIcons
+              name="barcode-scan"
+              size={25}
+              color="#FFFFFF"
+            />
+
+            <Text style={styles.qrButtonText}>
+              Scan Product Barcode
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* STEP 3: Product Details */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>
+            3. Product Details
+          </Text>
+
+          {/* Firestore Product Dropdown */}
+          <View style={styles.field}>
+            <Text style={styles.label}>
+              Select Product *
+            </Text>
+
+            <TouchableOpacity
+              style={[
+                styles.productSelect,
+                !selectedSection && { opacity: 0.5 },
+              ]}
+              onPress={() => {
+                if (!selectedSection) {
+                  Alert.alert(
+                    'Scan Location First',
+                    'Please scan the shelf QR code before selecting a product.'
+                  );
+                  return;
+                }
+
+                setShowProductList(!showProductList);
+              }}
+              activeOpacity={0.8}
+              disabled={!selectedSection}
+            >
+              <Text
+                style={[
+                  styles.productSelectText,
+                  !productName && styles.placeholderText,
+                ]}
+              >
+                {loadingProducts
+                  ? 'Loading products...'
+                  : productName || 'Select a product'}
+              </Text>
+
+              <Text style={styles.dropdownArrow}>
+                {showProductList ? '▲' : '▼'}
+              </Text>
+            </TouchableOpacity>
+
+            {showProductList && (
+              <View style={styles.productDropdown}>
+                {loadingProducts ? (
+                  <Text style={styles.emptyProductText}>
+                    Loading products...
+                  </Text>
+                ) : products.length > 0 ? (
+                  products.map((product) => (
+                    <TouchableOpacity
+                      key={product.id || product.product_id}
+                      style={styles.productOption}
+                      onPress={() => handleProductSelect(product)}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={styles.productOptionName}>
+                        {product.product_name}
+                      </Text>
+
+                      <Text style={styles.productOptionId}>
+                        Product ID: {product.product_id}
+                      </Text>
+                    </TouchableOpacity>
+                  ))
+                ) : (
+                  <Text style={styles.emptyProductText}>
+                    No active products found.
+                  </Text>
+                )}
+              </View>
+            )}
+          </View>
+
+          <InputField
+            label="Product ID / SKU *"
+            value={productId}
+            placeholder="Scanned product ID"
+          />
+
+          <InputField
+            label="Product Name *"
+            value={productName}
+            placeholder="Scanned product name"
+          />
+
+          <InputField
+            label="Category"
+            value={category}
+            placeholder="Product category"
+          />
+        </View>
+
+        {/* STEP 4: Stock Details */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>
+            4. Stock Details
+          </Text>
+
+          <InputField
+            label="Expected Qty *"
+            value={expectedQty}
+            placeholder="Retrieved from inventory"
+            keyboardType="number-pad"
+          />
+        </View>
+
+        {/* STEP 5: Product Condition */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>
+            5. Product Condition
+          </Text>
+
+          <Text style={styles.helperText}>
+            Select the condition observed during inspection.
+          </Text>
+
+          <View style={styles.conditionGrid}>
+            {conditions.map((item) => {
+              const selected = condition === item;
+
+              return (
+                <TouchableOpacity
+                  key={item}
+                  style={[
+                    styles.conditionButton,
+                    selected && styles.conditionSelected,
+                  ]}
+                  onPress={() => setCondition(item)}
+                  activeOpacity={0.75}
+                >
+                  <Text
+                    style={[
+                      styles.conditionText,
+                      selected && styles.conditionTextSelected,
+                    ]}
+                  >
+                    {item}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+
+        {/* Continue Button */}
+        <TouchableOpacity
+          style={styles.primaryButton}
+          onPress={handleNext}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.primaryButtonText}>
+            Continue to Photo Evidence →
+          </Text>
+        </TouchableOpacity>
+
+        <Text style={styles.footerText}>
+          * Required fields
+        </Text>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+// STYLES - teammate's original styling retained
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -881,11 +883,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexDirection: 'row',
     gap: 10,
-  },
-
-  qrIcon: {
-    fontSize: 22,
-    color: '#FFFFFF',
   },
 
   qrButtonText: {
