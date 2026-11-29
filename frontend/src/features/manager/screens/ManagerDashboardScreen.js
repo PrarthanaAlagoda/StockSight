@@ -227,55 +227,29 @@ export default function ManagerDashboardScreen({
                     </View>
                 )}
 
-<<<<<<< HEAD
 
-=======
-                {/* Pending inspections */}
+                {/* Reports */}
                 <TouchableOpacity
-                    style={styles.mainBtn}
-                    onPress={goToQueue}
+                    style={styles.reportsButton}
+                    onPress={() => navigation.navigate('ManagerReports')}
                     activeOpacity={0.85}
                 >
                     <Ionicons
-                        name="clipboard-outline"
+                        name="bar-chart-outline"
                         size={22}
-                        color="#fff"
+                        color={colors.primary}
                     />
 
-                    <Text style={styles.mainBtnText}>
-                        Review Pending Inspections
+                    <Text style={styles.reportsButtonText}>
+                        View Reports
                     </Text>
 
                     <Ionicons
                         name="arrow-forward"
-                        size={22}
-                        color="#fff"
+                        size={20}
+                        color={colors.primary}
                     />
                 </TouchableOpacity>
->>>>>>> b970347f0d575ae63f71b9090042db3f7f72fff1
-
-                {/* Reports */}
-<TouchableOpacity
-  style={styles.reportsButton}
-  onPress={() => navigation.navigate('ManagerReports')}
-  activeOpacity={0.85}
->
-  <Ionicons
-    name="bar-chart-outline"
-    size={22}
-    color={colors.primary}
-  />
-
-  <Text style={styles.reportsButtonText}>
-    View Reports
-  </Text>
-
-  <Ionicons
-    name="arrow-forward"
-    size={20}
-    color={colors.primary}
-  />
-</TouchableOpacity>
 
                 {/* Recent activity */}
                 <View style={styles.activityHeader}>
@@ -472,7 +446,7 @@ const styles = StyleSheet.create({
         marginVertical: 8,
         width: '100%',
         alignSelf: 'center',
-      },
+    },
     mainBtnText: {
         color: '#fff',
         fontSize: 16,
@@ -533,9 +507,9 @@ const styles = StyleSheet.create({
         marginVertical: 8,
         width: '100%',
         alignSelf: 'center',
-      },
-      
-      reportsButtonText: {
+    },
+
+    reportsButtonText: {
         color: colors.primary,
         fontSize: 15,
         fontWeight: '700',
@@ -543,5 +517,5 @@ const styles = StyleSheet.create({
         left: 0,
         right: 0,
         textAlign: 'center',
-      },
+    },
 });
