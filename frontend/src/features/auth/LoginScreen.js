@@ -13,11 +13,13 @@ import {
   ScrollView,
   Alert,
 } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 export default function LoginScreen({
   onLogin,
   onNavigateToRegister,
   onForgotPassword,
+  onNavigateToWelcome,
 }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -25,7 +27,10 @@ export default function LoginScreen({
 
   const handleLogin = () => {
     if (!email.trim() || !password.trim()) {
-      Alert.alert('Missing Information', 'Please enter your email and password.');
+      Alert.alert(
+        'Missing Information',
+        'Please enter your email and password.'
+      );
       return;
     }
 
@@ -68,33 +73,53 @@ export default function LoginScreen({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Logo */}
+
+          {/* BACK TO WELCOME */}
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={onNavigateToWelcome}
+            activeOpacity={0.7}
+          >
+            <MaterialCommunityIcons
+              name="arrow-left"
+              size={23}
+              color="#145C3B"
+            />
+            <Text style={styles.backText}>Back to Welcome</Text>
+          </TouchableOpacity>
+
+          {/* LOGO */}
           <View style={styles.logoSection}>
             <View style={styles.logoBox}>
               <Text style={styles.logoIcon}>◈</Text>
             </View>
+
             <Text style={styles.logoText}>StockSight</Text>
+
             <Text style={styles.tagline}>
               Smart Warehouse Inspection
             </Text>
           </View>
 
-          {/* Welcome */}
+          {/* WELCOME */}
           <View style={styles.welcomeSection}>
             <Text style={styles.welcomeTitle}>Welcome Back!</Text>
+
             <Text style={styles.welcomeSubtitle}>
               Sign in to continue managing your warehouse inspections.
             </Text>
           </View>
 
-          {/* Login Form */}
+          {/* LOGIN FORM */}
           <View style={styles.formCard}>
-            <Text style={styles.formTitle}>Login to your account</Text>
+            <Text style={styles.formTitle}>
+              Login to your account
+            </Text>
 
-            {/* Email */}
+            {/* EMAIL */}
             <Text style={styles.label}>Email Address</Text>
+
             <View style={styles.inputContainer}>
-              
               <TextInput
                 style={styles.input}
                 placeholder="Enter your email address"
@@ -107,10 +132,10 @@ export default function LoginScreen({
               />
             </View>
 
-            {/* Password */}
+            {/* PASSWORD */}
             <Text style={styles.label}>Password</Text>
+
             <View style={styles.inputContainer}>
-              
               <TextInput
                 style={styles.input}
                 placeholder="Enter your password"
@@ -120,6 +145,7 @@ export default function LoginScreen({
                 secureTextEntry={!showPassword}
                 autoCapitalize="none"
               />
+
               <TouchableOpacity
                 onPress={() => setShowPassword(!showPassword)}
                 style={styles.eyeButton}
@@ -130,15 +156,17 @@ export default function LoginScreen({
               </TouchableOpacity>
             </View>
 
-            {/* Forgot Password */}
+            {/* FORGOT PASSWORD */}
             <TouchableOpacity
               style={styles.forgotButton}
               onPress={handleForgotPassword}
             >
-              <Text style={styles.forgotText}>Forgot Password?</Text>
+              <Text style={styles.forgotText}>
+                Forgot Password?
+              </Text>
             </TouchableOpacity>
 
-            {/* Login Button */}
+            {/* LOGIN BUTTON */}
             <TouchableOpacity
               style={styles.loginButton}
               onPress={handleLogin}
@@ -148,26 +176,29 @@ export default function LoginScreen({
               <Text style={styles.buttonArrow}>→</Text>
             </TouchableOpacity>
 
-            {/* Registration Link */}
+            {/* REGISTER LINK */}
             <View style={styles.registerSection}>
               <Text style={styles.registerText}>
                 Don't have an account?
               </Text>
+
               <TouchableOpacity onPress={onNavigateToRegister}>
                 <Text style={styles.registerLink}> Register</Text>
               </TouchableOpacity>
             </View>
           </View>
 
-          {/* Footer */}
+          {/* FOOTER */}
           <View style={styles.footer}>
             <Text style={styles.footerText}>
               © 2026 StockSight. All rights reserved.
             </Text>
+
             <Text style={styles.footerSubtext}>
               Inspect. Capture. Report.
             </Text>
           </View>
+
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -179,19 +210,41 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F3F7F0',
   },
+
   keyboardView: {
     flex: 1,
   },
+
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: 25,
-    paddingTop: 35,
+    paddingTop: 15,
     paddingBottom: 25,
   },
+
+  // BACK BUTTON
+  backButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    paddingVertical: 10,
+    paddingRight: 15,
+    marginBottom: 20,
+  },
+
+  backText: {
+    fontSize: 14,
+    color: '#145C3B',
+    fontWeight: '700',
+    marginLeft: 7,
+  },
+
+  // LOGO
   logoSection: {
     alignItems: 'center',
     marginBottom: 38,
   },
+
   logoBox: {
     width: 65,
     height: 65,
@@ -201,37 +254,46 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 10,
   },
+
   logoIcon: {
     color: '#FFFFFF',
     fontSize: 43,
     fontWeight: 'bold',
   },
+
   logoText: {
     fontSize: 27,
     fontWeight: '800',
     color: '#10452F',
     letterSpacing: -0.7,
   },
+
   tagline: {
     fontSize: 12,
     color: '#718176',
     marginTop: 5,
     letterSpacing: 0.5,
   },
+
+  // WELCOME
   welcomeSection: {
     marginBottom: 25,
   },
+
   welcomeTitle: {
     fontSize: 29,
     fontWeight: '800',
     color: '#123E2C',
     marginBottom: 9,
   },
+
   welcomeSubtitle: {
     fontSize: 14,
     color: '#77847A',
     lineHeight: 22,
   },
+
+  // FORM
   formCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
@@ -242,18 +304,21 @@ const styles = StyleSheet.create({
     shadowRadius: 15,
     elevation: 4,
   },
+
   formTitle: {
     fontSize: 18,
     fontWeight: '700',
     color: '#173F2D',
     marginBottom: 25,
   },
+
   label: {
     fontSize: 13,
     fontWeight: '600',
     color: '#294A37',
     marginBottom: 9,
   },
+
   inputContainer: {
     height: 55,
     borderWidth: 1,
@@ -265,36 +330,39 @@ const styles = StyleSheet.create({
     marginBottom: 21,
     backgroundColor: '#FCFDFC',
   },
-  inputIcon: {
-    fontSize: 18,
-    color: '#397B57',
-    marginRight: 11,
-  },
+
   input: {
     flex: 1,
     fontSize: 13,
     color: '#243D2E',
     height: '100%',
   },
+
   eyeButton: {
     paddingVertical: 8,
     paddingLeft: 8,
   },
+
   eyeText: {
     fontSize: 12,
     color: '#24764A',
     fontWeight: '700',
   },
+
+  // FORGOT PASSWORD
   forgotButton: {
     alignSelf: 'flex-end',
     marginTop: -10,
     marginBottom: 24,
   },
+
   forgotText: {
     color: '#17643E',
     fontSize: 13,
     fontWeight: '600',
   },
+
+  // LOGIN BUTTON
   loginButton: {
     height: 55,
     backgroundColor: '#145C3B',
@@ -304,39 +372,49 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 23,
   },
+
   loginButtonText: {
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '700',
   },
+
   buttonArrow: {
     color: '#FFFFFF',
     fontSize: 21,
     marginLeft: 12,
   },
+
+  // REGISTER LINK
   registerSection: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
     flexWrap: 'wrap',
   },
+
   registerText: {
     fontSize: 13,
     color: '#7B877E',
   },
+
   registerLink: {
     fontSize: 13,
     fontWeight: '700',
     color: '#17643E',
   },
+
+  // FOOTER
   footer: {
     alignItems: 'center',
     marginTop: 35,
   },
+
   footerText: {
     color: '#87938A',
     fontSize: 11,
   },
+
   footerSubtext: {
     color: '#145C3B',
     fontSize: 12,

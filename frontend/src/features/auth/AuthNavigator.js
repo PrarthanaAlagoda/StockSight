@@ -5,8 +5,10 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { sendPasswordResetEmail } from 'firebase/auth';
 
+import WelcomeScreen from './WelcomeScreen';
 import LoginScreen from './LoginScreen';
 import RegisterScreen from './RegisterScreen';
+
 import { registerUser, loginUser, logoutUser } from './index';
 import { auth } from '../../services/firebase';
 
@@ -19,7 +21,7 @@ import VerifyFinaliseScreen from '../manager/screens/VerifyFinaliseScreen';
 const ManagerStack = createNativeStackNavigator();
 
 export default function AuthNavigator() {
-  const [currentScreen, setCurrentScreen] = useState('login');
+  const [currentScreen, setCurrentScreen] = useState('welcome');
   const [userRole, setUserRole] = useState(null);
   const [employee, setEmployee] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -68,6 +70,7 @@ export default function AuthNavigator() {
   const handleLogout = async () => {
     try {
       await logoutUser();
+
       setEmployee(null);
       setUserRole(null);
       setCurrentScreen('login');
@@ -76,15 +79,19 @@ export default function AuthNavigator() {
     }
   };
 
-  // Forgot password
+  // Forgot Password
   const handleForgotPassword = async (email) => {
     if (!email) {
-      Alert.alert('Email Required', 'Enter your email address first.');
+      Alert.alert(
+        'Email Required',
+        'Enter your email address first.'
+      );
       return;
     }
 
     try {
       await sendPasswordResetEmail(auth, email);
+
       Alert.alert(
         'Password Reset',
         'A password reset link has been sent to your email.'
@@ -94,7 +101,7 @@ export default function AuthNavigator() {
     }
   };
 
-  // STAFF Dashboard
+  // Staff Dashboard
   if (userRole === 'STAFF') {
     return (
       <StaffDashboard
@@ -104,7 +111,7 @@ export default function AuthNavigator() {
     );
   }
 
-  // MANAGER Dashboard
+  // Manager Dashboard
   if (userRole === 'MANAGER') {
     return (
       <NavigationContainer>
@@ -140,21 +147,34 @@ export default function AuthNavigator() {
     );
   }
 
-  // Authentication Screens
+  // Welcome Screen
+  if (currentScreen === 'welcome') {
+    return (
+      <WelcomeScreen
+        onLogin={() => setCurrentScreen('login')}
+        onRegister={() => setCurrentScreen('register')}
+      />
+    );
+  }
+
+  // Registration Screen
   if (currentScreen === 'register') {
     return (
       <RegisterScreen
         onRegister={handleRegister}
         onNavigateToLogin={() => setCurrentScreen('login')}
+        onNavigateToWelcome={() => setCurrentScreen('welcome')}
       />
     );
   }
 
+  // Login Screen
   return (
     <LoginScreen
       onLogin={handleLogin}
       onForgotPassword={handleForgotPassword}
       onNavigateToRegister={() => setCurrentScreen('register')}
+      onNavigateToWelcome={() => setCurrentScreen('welcome')}
     />
   );
 }
