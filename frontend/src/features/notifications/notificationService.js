@@ -1,5 +1,6 @@
 
 import { COLLECTIONS } from '../../utils/constants';
+
 import {
   createDocument,
   getFilteredDocuments,
@@ -25,32 +26,59 @@ export async function createNotification({
     type,
   });
 
-  return createDocument(COLLECTIONS.NOTIFICATION, notificationData);
+  return createDocument(
+    COLLECTIONS.NOTIFICATION,
+    notificationData
+  );
 }
 
 // Get all notifications for an employee
 export async function getNotificationsByEmployee(employeeId) {
-  return getFilteredDocuments(COLLECTIONS.NOTIFICATION, [
-    { field: 'employee_id', operator: '==', value: employeeId },
-  ], 'created_at');
+  return getFilteredDocuments(
+    COLLECTIONS.NOTIFICATION,
+    [
+      {
+        field: 'employee_id',
+        operator: '==',
+        value: employeeId,
+      },
+    ],
+    'created_at'
+  );
 }
 
 // Get unread notifications for an employee
 export async function getUnreadNotifications(employeeId) {
-  return getFilteredDocuments(COLLECTIONS.NOTIFICATION, [
-    { field: 'employee_id', operator: '==', value: employeeId },
-    { field: 'is_read', operator: '==', value: false },
-  ], 'created_at');
+  return getFilteredDocuments(
+    COLLECTIONS.NOTIFICATION,
+    [
+      {
+        field: 'employee_id',
+        operator: '==',
+        value: employeeId,
+      },
+      {
+        field: 'is_read',
+        operator: '==',
+        value: false,
+      },
+    ],
+    'created_at'
+  );
 }
 
-// Mark a notification as read
+// Mark one notification as read
 export async function markNotificationAsRead(notificationId) {
-  return updateDocument(COLLECTIONS.NOTIFICATION, notificationId, {
-    is_read: true,
-  });
+  return updateDocument(
+    COLLECTIONS.NOTIFICATION,
+    notificationId,
+    {
+      is_read: true,
+    }
+  );
 }
 
-// Mark all notifications as read for an employee
+// Mark all employee notifications as read
 export async function markAllNotificationsAsRead(employeeId) {
   const notifications = await getUnreadNotifications(employeeId);
 
@@ -63,5 +91,27 @@ export async function markAllNotificationsAsRead(employeeId) {
 
 // Delete a notification
 export async function removeNotification(notificationId) {
-  return deleteDocument(COLLECTIONS.NOTIFICATION, notificationId);
+  return deleteDocument(
+    COLLECTIONS.NOTIFICATION,
+    notificationId
+  );
+}
+
+// Get all active managers
+export async function getActiveManagers() {
+  return getFilteredDocuments(
+    COLLECTIONS.EMPLOYEE,
+    [
+      {
+        field: 'role_id',
+        operator: '==',
+        value: 'MANAGER',
+      },
+      {
+        field: 'status',
+        operator: '==',
+        value: 'ACTIVE',
+      },
+    ]
+  );
 }

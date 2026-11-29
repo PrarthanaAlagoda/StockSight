@@ -1,5 +1,8 @@
 
+import { collection, getDocs } from 'firebase/firestore';
+
 import { COLLECTIONS } from '../../utils/constants';
+import { db } from '../../services/firebase';
 
 import {
   createDocument,
@@ -12,12 +15,11 @@ import {
 
 import { createReportModel } from '../../models/report';
 
-// Create a report
+// Existing report functions
 export async function createReport(reportData) {
   return createDocument(COLLECTIONS.REPORT, reportData);
 }
 
-// Generate a report using the report model
 export async function generateReport({
   inspectionId,
   warehouseId,
@@ -42,38 +44,139 @@ export async function generateReport({
   return createReport(reportData);
 }
 
-// Get all reports
 export async function getAllReports() {
   return getDocuments(COLLECTIONS.REPORT);
 }
 
-// Get a report by ID
 export async function getReportById(reportId) {
   return getDocumentById(COLLECTIONS.REPORT, reportId);
 }
 
-// Get reports by warehouse
 export async function getReportsByWarehouse(warehouseId) {
-  return getFilteredDocuments(COLLECTIONS.REPORT, [
-    { field: 'warehouse_id', operator: '==', value: warehouseId },
-  ], 'generated_at');
+  return getFilteredDocuments(
+    COLLECTIONS.REPORT,
+    [{ field: 'warehouse_id', operator: '==', value: warehouseId }],
+    'generated_at'
+  );
 }
 
-// Get reports by inspection
 export async function getReportByInspection(inspectionId) {
-  const reports = await getFilteredDocuments(COLLECTIONS.REPORT, [
-    { field: 'inspection_id', operator: '==', value: inspectionId },
-  ]);
+  const reports = await getFilteredDocuments(
+    COLLECTIONS.REPORT,
+    [{ field: 'inspection_id', operator: '==', value: inspectionId }]
+  );
 
   return reports.length > 0 ? reports[0] : null;
 }
 
-// Update a report
 export async function updateReport(reportId, data) {
   return updateDocument(COLLECTIONS.REPORT, reportId, data);
 }
 
-// Delete a report
 export async function deleteReport(reportId) {
   return deleteDocument(COLLECTIONS.REPORT, reportId);
+}
+
+// Convert Firestore Timestamp to JavaScript Date
+const toDate = (value) => {
+  if (!value) return null;
+  if (typeof value.toDate === 'function') return value.toDate();
+  if (value instanceof Date) return value;
+  return null;
+};
+
+// Get start date for selected report period
+function getPeriodStart(period) {
+  const now = new Date();
+  const start = new Date(now);
+
+  if (period === 'daily') {
+    start.setHours(0, 0, 0, 0);
+  } else if (period === 'weekly') {
+    start.setDate(now.getDate() - 6);
+    start.setHours(0, 0, 0, 0);
+  } else if (period === 'monthly') {
+    start.setDate(now.getDate() - 29);
+    start.setHours(0, 0, 0, 0);
+  } else {
+    return null;
+  }
+
+  return start;
+}
+
+// Get report summary directly from INSPECTION and ANALYSIS
+export async function getReportSummary(period = 'monthly') {
+  const [inspectionSnapshot, analysisSnapshot] = await Promise.all([
+    getDocs(collection(db, COLLECTIONS.INSPECTION)),
+    getDocs(collection(db, COLLECTIONS.ANALYSIS)),
+  ]);
+
+  const periodStart = getPeriodStart(period);
+  const now = new Date();
+
+  const inspections = inspectionSnapshot.docs
+    .map((document) => ({
+      id: document.id,
+      ...document.data(),
+    }))
+    .filter((inspection) => {
+      const submittedAt = toDate(inspection.submitted_at);
+
+      if (!submittedAt) return false;
+
+      return (
+        (!periodStart || submittedAt >= periodStart) &&
+        submittedAt <= now
+      );
+    });
+
+  const analyses = analysisSnapshot.docs
+    .map((document) => ({
+      id: document.id,
+      ...document.data(),
+    }))
+    .filter((analysis) => {
+      const analysedAt = toDate(analysis.analysed_at);
+
+      if (!analysedAt) return false;
+
+      return (
+        (!periodStart || analysedAt >= periodStart) &&
+        analysedAt <= now
+      );
+    });
+
+  const completed = inspections.filter(
+    (item) => item.status === 'COMPLETED'
+  ).length;
+
+  const pending = inspections.filter(
+    (item) =>
+      item.status === 'PENDING_REVIEW' ||
+      item.status === 'UNDER_REVIEW'
+  ).length;
+
+  const rejected = inspections.filter(
+    (item) => item.status === 'REJECTED'
+  ).length;
+
+  const totalDamaged = analyses.reduce(
+    (total, item) => total + Number(item.damaged_quantity || 0),
+    0
+  );
+
+  const totalMissing = analyses.reduce(
+    (total, item) => total + Number(item.missing_quantity || 0),
+    0
+  );
+
+  return {
+    totalInspections: inspections.length,
+    completed,
+    pending,
+    rejected,
+    totalDamaged,
+    totalMissing,
+  };
 }

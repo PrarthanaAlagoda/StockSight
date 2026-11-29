@@ -154,13 +154,31 @@ export async function completeInspection({
     comments,
 }) {
     const managerId = await getCurrentManagerId();
+
+    // Get the inspection to identify the staff member.
+    const inspectionRef = doc(db, 'INSPECTION', inspectionId);
+    const inspectionSnap = await getDoc(inspectionRef);
+
+    if (!inspectionSnap.exists()) {
+        throw new Error('Inspection not found.');
+    }
+
+    const staffEmployeeId = inspectionSnap.data().employee_id;
+
+    if (!staffEmployeeId) {
+        throw new Error('Staff employee ID is missing from this inspection.');
+    }
+
     const { quantityDifference, discrepancyType } = calculateDiscrepancy(
         expectedQuantity,
         verifiedQuantity
     );
 
     const batch = writeBatch(db);
+
+    // Create analysis record.
     const analysisRef = doc(collection(db, 'ANALYSIS'));
+
     batch.set(analysisRef, {
         analysis_id: analysisRef.id,
         inspection_id: inspectionId,
@@ -174,24 +192,71 @@ export async function completeInspection({
         manager_id: managerId,
         analysed_at: serverTimestamp(),
     });
-    batch.update(doc(db, 'INSPECTION', inspectionId), {
+
+    // Update inspection status.
+    batch.update(inspectionRef, {
         status: STATUS.COMPLETED,
         reviewed_by: managerId,
         completed_at: serverTimestamp(),
         rejection_reason: '',
     });
+
+    // Notify the staff member.
+    const notificationRef = doc(collection(db, 'NOTIFICATION'));
+
+    batch.set(notificationRef, {
+        employee_id: staffEmployeeId,
+        inspection_id: inspectionId,
+        title: 'Inspection Completed',
+        message: 'Your inspection has been reviewed and completed successfully.',
+        type: 'INSPECTION_COMPLETED',
+        is_read: false,
+        created_at: serverTimestamp(),
+    });
+
     await batch.commit();
 }
 
 export async function rejectInspection({ inspectionId, reason }) {
     const managerId = await getCurrentManagerId();
+
+    // Get the inspection to identify the staff member.
+    const inspectionRef = doc(db, 'INSPECTION', inspectionId);
+    const inspectionSnap = await getDoc(inspectionRef);
+
+    if (!inspectionSnap.exists()) {
+        throw new Error('Inspection not found.');
+    }
+
+    const staffEmployeeId = inspectionSnap.data().employee_id;
+
+    if (!staffEmployeeId) {
+        throw new Error('Staff employee ID is missing from this inspection.');
+    }
+
     const batch = writeBatch(db);
-    batch.update(doc(db, 'INSPECTION', inspectionId), {
+
+    // Update inspection status.
+    batch.update(inspectionRef, {
         status: STATUS.REJECTED,
         reviewed_by: managerId,
         completed_at: serverTimestamp(),
         rejection_reason: reason,
     });
+
+    // Notify the staff member.
+    const notificationRef = doc(collection(db, 'NOTIFICATION'));
+
+    batch.set(notificationRef, {
+        employee_id: staffEmployeeId,
+        inspection_id: inspectionId,
+        title: 'Inspection Rejected',
+        message: `Your inspection has been rejected. Reason: ${reason}`,
+        type: 'INSPECTION_REJECTED',
+        is_read: false,
+        created_at: serverTimestamp(),
+    });
+
     await batch.commit();
 }
 
